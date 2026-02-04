@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="crm_lead_view_form_ext" model="ir.ui.view">
+        <field name="name">crm.lead.inherited.crm</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='phone']" position="after">
+                <field name="company_currency"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_kanban_multi_currency_sum" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.multi.currency.sum</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban" position="inside">
+                <field name="expected_revenue_sar" sum="SR"/>
+                <field name="expected_revenue_aed" sum="AED"/>
+                <field name="expected_revenue_usd" sum="$"/>
+            </xpath>
+
+        </field>
+    </record>
+
+
+    <record id="crm.crm_case_kanban_view_leads" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.lead</field>
+        <field name="model">crm.lead</field>
+        <field name="priority" eval="1"/>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" default_group_by="stage_id"
+                    class="o_kanban_small_column o_opportunity_kanban" on_create="quick_create"
+                    quick_create_view="crm.quick_create_opportunity_form"
+                    archivable="false" sample="1" js_class="crm_kanban">
+                <field name="stage_id" options='{"group_by_tooltip": {"requirements": "Description"}}'/>
+                <field name="probability"/>
+                <field name="active"/>
+                <field name="company_currency"/>
+                <field name="recurring_revenue_monthly"/>
+                <field name="team_id"/>
+                <progressbar field="activity_state"
+                             colors='{"planned": "success", "today": "warning", "overdue": "danger"}'
+                             sum_field="expected_revenue" recurring_revenue_sum_field="recurring_revenue_monthly"
+                             help="This bar allows to filter the opportunities based on scheduled activities."/>
+                <templates>
+                    <t t-name="menu">
+                        <t t-if="widget.editable">
+                            <a role="menuitem" type="open" class="dropdown-item">Edit</a>
+                        </t>
+                        <t t-if="widget.deletable">
+                            <a role="menuitem" type="delete" class="dropdown-item">Delete</a>
+                        </t>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <t t-set="lost_ribbon"
+                           t-value="!record.active.raw_value and record.probability and record.probability.raw_value == 0"/>
+                        <widget name="web_ribbon" title="lost" bg_color="text-bg-danger"
+                                invisible="probability &gt; 0 or active"/>
+                        <field class="fw-bold fs-5" name="name"/>
+                        <div>
+                            <t t-if="record.expected_revenue.raw_value">
+                                <field name="expected_revenue" widget="monetary"
+                                       options="{'currency_field': 'company_currency'}"/>
+                                <span t-if="record.recurring_revenue and record.recurring_revenue.raw_value"
+                                      groups="crm.group_use_recurring_revenues">+
+                                </span>
+                            </t>
+                            <t t-if="record.recurring_revenue and record.recurring_revenue.raw_value">
+                                <field class="me-1" name="recurring_revenue" widget="monetary"
+                                       options="{'currency_field': 'company_currency'}"
+                                       groups="crm.group_use_recurring_revenues"/>
+                                <field name="recurring_plan" groups="crm.group_use_recurring_revenues"/>
+                            </t>
+                        </div>
+                        <field name="partner_id" class="text-truncate"/>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <field name="lead_properties" widget="properties"/>
+                        <footer class="pt-1">
+                            <div class="d-flex mt-auto align-items-center">
+                                <field name="priority" widget="priority" groups="base.group_user" class="me-2"/>
+                                <field name="activity_ids" widget="kanban_activity"/>
+                            </div>
+                            <field name="user_id" widget="many2one_avatar_user" domain="[('share', '=', False)]"
+                                   class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>
+
